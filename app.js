@@ -739,6 +739,9 @@ function setupPocketPlayer(clips, video) {
   const player = byId('pocket');
   const lcd = byId('pocket-lcd');
   const title = byId('pocket-title');
+  const memory = byId('pocket-memory');
+  const memoryDate = byId('memory-date');
+  const memoryCaption = byId('memory-caption');
   const announcement = byId('pocket-announcement');
   const position = byId('pocket-position');
   const progress = byId('pocket-progress');
@@ -808,19 +811,34 @@ function setupPocketPlayer(clips, video) {
     if (!video.paused) frame = requestAnimationFrame(drawTime);
   }
 
+  function updateMemory() {
+    const note = clip.flashback;
+    const finished = !!note && video.ended;
+    player.classList.toggle('is-memory-end', finished);
+    if (note) {
+      memoryCaption.textContent = finished ? note.ending : note.caption;
+      if (finished) announcement.textContent = note.ending;
+    }
+  }
+
   function loadClip(next) {
     cancelHold();
     gift.pause(video);
     clip = next;
+    memory.hidden = !clip.flashback;
+    player.classList.toggle('is-flashback', !!clip.flashback);
+    if (clip.flashback) memoryDate.textContent = clip.flashback.date;
     title.textContent = clip.title;
     video.style.objectPosition = (clip.focusX || '50%') + ' 50%';
     setVideoVolume();
     count.textContent = (clips.indexOf(clip) + 1) + '/' + clips.length;
-    announcement.textContent = clip.title;
-    video.setAttribute('aria-label', clip.title);
+    const label = clip.flashback ? [clip.title, clip.subtitle, clip.flashback.date].join(', ') : clip.title;
+    announcement.textContent = label;
+    video.setAttribute('aria-label', label);
     video.defaultPlaybackRate = video.playbackRate;
     gift.poster(video,clip.poster);
     gift.select(video, clip.file);
+    updateMemory();
     error.hidden = true;
     length.textContent = clock(Math.round(clip.duration));
     updateTime();
@@ -910,6 +928,7 @@ function setupPocketPlayer(clips, video) {
       const subtitle = document.createElement('small');
       subtitle.textContent = film.subtitle;
       row.className = 'pocket-file';
+      row.classList.toggle('is-flashback', !!film.flashback);
       row.classList.toggle('is-liked', favorites.has(film));
       if (film === clip) row.setAttribute('aria-current', 'true');
       row.append(thumbnail, filename, subtitle);
@@ -1040,6 +1059,9 @@ function setupPocketPlayer(clips, video) {
     updateTime();
   });
   video.addEventListener('ended', updateTime);
+  video.addEventListener('ended', updateMemory);
+  video.addEventListener('play', updateMemory);
+  video.addEventListener('seeking', updateMemory);
   video.addEventListener('seeked', updateTime);
   video.addEventListener('error', () => showError('Не получилось загрузить видео. Нажми ещё раз.'));
   volumeControl.addEventListener('input', setVideoVolume);

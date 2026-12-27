@@ -2328,6 +2328,63 @@ html:has(.album-dialog[open]) { overflow: hidden; }
   height: 100%;
   object-fit: cover;
 }
+/* The 4:3 keepsake fits between the date and the handwritten dedication. */
+.pocket.is-flashback #pocket-video {
+  inset: 10% 0 auto;
+  height: 75%;
+  object-fit: contain;
+  box-shadow: 0 1px #efc17870, 0 -1px #efc17870;
+}
+.pocket-memory {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  color: #f7d297;
+  background:
+    radial-gradient(ellipse at 4% 102%, #c3774d55, transparent 34%),
+    radial-gradient(ellipse at 98% 0%, #9c54494d, transparent 38%),
+    repeating-linear-gradient(127deg, #ffd7b209 0 1px, transparent 1px 4px),
+    #271b2b;
+}
+.memory-date, .memory-note {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+.memory-date {
+  top: 0;
+  height: 10%;
+  gap: 3.3cqi;
+  font: 650 3.35cqi/1 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: .13em;
+}
+.memory-date svg { width: 21cqi; }
+.memory-date svg:last-child { transform: scaleX(-1); }
+.memory-note {
+  bottom: 0;
+  height: 15%;
+  gap: 2.6cqi;
+  color: #fff0d4;
+  font: 5.05cqi/1.25 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive;
+}
+.memory-note svg { width: 6.5cqi; color: #ff998f; transform: rotate(9deg); }
+/* Only the final still has black side padding baked into the original. */
+.pocket.is-memory-end #pocket-video { clip-path: inset(0 12.5%); }
+.is-memory-end .memory-note path { fill: currentColor; }
+.pocket.is-flashback #pocket-count, .pocket.is-flashback #pocket-elapsed,
+.pocket.is-flashback #pocket-title { color: #ffe0a7; }
+.pocket.is-flashback .pocket-state { fill: #ffe0a7; }
+.pocket.is-flashback #pocket-progress {
+  background: linear-gradient(90deg, #ffcb80 var(--played), #5e5353 var(--played));
+}
+.pocket.is-flashback #pocket-progress::after { background: #fff2d8; box-shadow: 0 0 5px #ffc477bc; }
+@media (prefers-reduced-motion: no-preference) {
+  .pocket.is-flashback .memory-note { animation: greeting-in .55s ease-out both; }
+}
 .pocket button { -webkit-tap-highlight-color: transparent; padding: 0; border: 0; background: transparent; touch-action: manipulation; }
 .pocket-error {
   position: absolute;
@@ -2460,6 +2517,9 @@ html:has(.album-dialog[open]) { overflow: hidden; }
   letter-spacing: .035em;
 }
 #pocket-items .pocket-file.is-selected span { color: #ffdfa5; }
+#pocket-items .pocket-file.is-flashback img { border-color: #ffcf8c; }
+.pocket-file.is-flashback strong { color: #ffda9f; }
+.pocket-file.is-flashback small { color: #f5d4c6; }
 .pocket-file.is-liked::after {
   content: '♥' / 'Отмечено';
   grid-area: 1 / 1 / 3 / 2;
@@ -3499,14 +3559,13 @@ html:has(.album-dialog[open]) { overflow: hidden; }
   .quiz-intro {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'title mascot' 'description mascot';
-    align-items: start;
-    gap: 5px 12px;
+    grid-template-areas: 'title mascot';
+    align-items: center;
+    gap: 12px;
     max-width: none;
     margin-bottom: 23px;
   }
   .quiz-intro h2 { grid-area: title; margin-bottom: 0; }
-  .quiz-intro > p { grid-area: description; }
   .quiz-mascot { grid-area: mascot; align-self: center; width: clamp(85px, 25vw, 110px); margin-top: 0; }
   .flake:nth-child(4n) { display: none; }
 }
