@@ -229,9 +229,10 @@ function prepareCardImages() {
   // Native lazy loading alone can fetch several screens ahead. Wait for the
   // section, then prefetch one extra group of posters along the scroll axis.
   onceNear([planList], list => {
+    list.classList.add('load-art');
     onceNear(list.querySelectorAll('img[data-later]'), reveal,
       {root: list, rootMargin: '0px 75%'});
-  }, {rootMargin: '240px 0px'});
+  }, {rootMargin: '36px 0px'});
   onceNear(document.querySelectorAll('img[data-later]:not(.plan-art > img)'), reveal,
     {rootMargin: '420px 0px'});
 
@@ -672,6 +673,7 @@ function setupEarphones(onConnect) {
       followMotion();
       if (!connected) return;
       const remaining = buds.find(button => !button.disabled);
+      if (remaining) gift.warmVideo();
       const message = remaining ? words[side + 'Only'] : words.connected;
       byId('ear-status').textContent = message;
       byId('pocket-standby').querySelector('strong').textContent = message;
@@ -1679,3 +1681,5 @@ document.addEventListener('pointerdown', (event) => {
 
 applyMusicVolume();
 showMusicTrack();
+
+{ const cover=document.querySelector('.paw-subject'); const done=()=>cover.parentElement.classList.add('is-sharp'); if(cover.complete && cover.naturalWidth)done();else cover.addEventListener('load',done,{once:true}); }

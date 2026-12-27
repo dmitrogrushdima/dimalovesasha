@@ -54,9 +54,12 @@ function streamRange(key, file, start, end, signal) {
         const index = Math.floor(offset / file.chunk);
         const base = index * file.chunk;
         const current = readPart(key, file, index);
-        // Read at most one encrypted block ahead and stay within the requested range.
+        // Video consumes more bytes per second. Cap lookahead and respect data saver.
         if (base + file.chunk <= end && /^(video|audio)\//.test(file.type)) {
           prefetchPart(file, index + 1);
+          if (file.type.startsWith('video/') && base + 2 * file.chunk <= end) {
+            prefetchPart(file, index + 2);
+          }
         }
         const bytes = await current;
         if (!key) return; // Canceled while decrypting.
