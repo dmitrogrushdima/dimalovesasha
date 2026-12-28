@@ -1470,7 +1470,9 @@ function toMusicUrl(file) {
 const configuredTracks = Array.isArray(content.musicTracks) ? content.musicTracks : [];
 const musicTracks = configuredTracks.flatMap((track, index) => {
   const url = toMusicUrl(track?.file);
-  if (!url) return [];
+  const release = !url && /^[a-zA-Z0-9_-]{11}$/.test(track?.youtubeId || '')
+    ? 'https://www.youtube.com/watch?v=' + track.youtubeId : null;
+  if (!url && !release) return [];
   return [{
     id: track.id,
     title: String(track.title || `Трек ${index + 1}`),
@@ -1478,6 +1480,7 @@ const musicTracks = configuredTracks.flatMap((track, index) => {
     duration: Number.isInteger(track.duration) && track.duration > 0 ? track.duration : 0,
     cover: toMusicUrl(track.cover),
     artwork: typeof track.artwork === 'string' ? track.artwork : '',
+    release,
     url,
   }];
 });
@@ -1505,7 +1508,20 @@ function showMusicCover(frame, track) {
 
 const musicRows = musicTracks.map((track, index) => {
   const entry = musicListTemplate.content.cloneNode(true);
-  const row = entry.querySelector('.music-list-track');
+  let row = entry.querySelector('.music-list-track');
+  if (track.release) {
+    const link = document.createElement('a');
+    link.className = row.className;
+    link.href = track.release;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.title = 'Открыть на YouTube в новой вкладке';
+    link.append(...row.childNodes);
+    row.replaceWith(link);
+    row = link;
+    row.querySelector('.music-row-marker').textContent = 'YouTube ↗';
+    row.setAttribute('aria-label', [track.title, track.artist, link.title].join(', '));
+  }
   const artist = row.querySelector('.music-artist');
   row.querySelector('.music-title').textContent = track.title;
   artist.textContent = track.artist || '';
@@ -1519,7 +1535,10 @@ const musicRows = musicTracks.map((track, index) => {
   }
   showMusicCover(row.querySelector('.music-cover'), track);
   row.addEventListener('click', () => {
-    if (index !== musicIndex) selectMusicTrack(index, true);
+    if (track.release) {
+      pauseMusic();
+      pauseVideoForMusic();
+    } else if (index !== musicIndex) selectMusicTrack(index, true);
     else if (music.paused) startMusic();
   });
   musicList.append(entry);
@@ -1528,7 +1547,7 @@ const musicRows = musicTracks.map((track, index) => {
 const trackCountWords = { one: 'трек', few: 'трека', many: 'треков' };
 const trackCountForm = new Intl.PluralRules('ru').select(musicTracks.length);
 musicTrackCount.textContent = `${musicTracks.length} ${trackCountWords[trackCountForm]}`;
-musicPrevious.disabled = musicNext.disabled = musicTracks.length < 2;
+musicPrevious.disabled = musicNext.disabled = musicTracks.filter(track => track.url).length < 2;
 musicToggle.disabled = musicOptionsToggle.disabled = musicVolume.disabled = !musicTracks.length;
 
 function showMusicTrack() {
@@ -1615,10 +1634,14 @@ function showMusicError() {
   musicNote.textContent = 'Не удалось воспроизвести этот трек. Выбери другой в плейлисте или повтори попытку чуть позже.';
 }
 
+function pauseVideoForMusic() {
+  gift.pause(pocketVideo);
+}
+
 function startMusic() {
   const track = musicTracks[musicIndex];
-  if (!track) return;
-  gift.pause(pocketVideo);
+  if (!track?.url) return;
+  pauseVideoForMusic();
   const request = ++musicRequest;
   musicNote.textContent = '';
   gift.play(music,track.url).catch((error) => {
@@ -1643,8 +1666,13 @@ function selectMusicTrack(index, resume = !music.paused) {
 
 function nextMusicIndex(direction) {
   const count = musicRows.length;
-  if (musicIndex >= count) return direction < 0 ? count - 1 : 0;
-  return (musicIndex + direction + count) % count;
+  // Only an explicit click on a release link may leave the page.
+  let index = musicIndex < count ? musicIndex : (direction < 0 ? 0 : -1);
+  for (let n = 0; n < count; n++) {
+    index = (index + direction + count) % count;
+    if (musicTracks[index].url) return index;
+  }
+  return musicIndex;
 }
 
 musicToggle.addEventListener('click', () => {

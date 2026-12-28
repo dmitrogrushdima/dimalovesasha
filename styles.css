@@ -343,6 +343,16 @@ img { display: block; max-width: 100%; }
 }
 .music-list > li { min-width: 0; }
 .music-list-track { gap: 9px; min-height: 54px; padding: 5px 7px; }
+a.music-list-track { text-decoration: none; }
+a.music-list-track .music-row-end { flex-direction: column; align-items: flex-end; gap: 2px; }
+a.music-list-track .music-row-marker {
+  display: inline;
+  width: auto;
+  height: auto;
+  font-size: .68rem;
+  white-space: nowrap;
+}
+a.music-list-track:hover .music-row-marker { text-decoration: underline; }
 .music-list-track:hover { background: #e8c58f12; }
 .music-list-track:focus-visible { outline-offset: -2px; }
 .music-list-track[aria-current="true"] {
