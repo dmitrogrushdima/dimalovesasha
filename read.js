@@ -10,31 +10,88 @@ const giftMemoryLimit = 2 * 1024 * 1024;
 let giftMemory = 0;
 let giftDisk;
 
+// Only the existing public ciphertext is mirrored. Neither keys nor URLs with fragments
+// are passed to the second endpoint. Each piece is authenticated by openPacket.
+const giftMirror = new URL('https://raw.githubusercontent.com/dmitrogrushdima/dimalovesasha/ff6bd7c86d03ef29a5e63662c477b074959af157/');
+let mirrorUntil = 0;
+
+async function downloadGift(url, expected, signal, progress) {
+  const response = await fetch(url, {
+    signal, mode: url.origin === self.location.origin ? 'same-origin' : 'cors',
+    redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store'
+  });
+  if (!response.ok) throw new Error('Unavailable: ' + response.status);
+  progress();
+  if (expected && response.body?.getReader) {
+    const reader = response.body.getReader();
+    const bytes = new Uint8Array(expected);
+    let pos = 0;
+    for (;;) {
+      const {done,value} = await reader.read();
+      if (done) break;
+      if (value.length) progress();
+      bytes.set(value,pos);
+      pos += value.length;
+    }
+    if (pos !== expected) throw new Error('Incomplete packet');
+    return bytes;
+  }
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (!bytes.length || (expected !== undefined && bytes.length !== expected)) {
+    throw new Error('Incomplete packet');
+  }
+  return bytes;
+}
+
 async function fetchGiftBytes(file, expected) {
   const url = new URL(file, giftRoot);
-  if (url.origin !== giftRoot.origin || !url.href.startsWith(giftRoot.href)) {
+  const relative = url.href.slice(giftRoot.href.length);
+  if (url.origin !== giftRoot.origin || !url.href.startsWith(giftRoot.href) ||
+      !/^(classic\.bin|data\/[a-f0-9]{16}-\d+\.bin)$/.test(relative)) {
     throw new Error('Unexpected resource');
   }
-  for (let n = 0; ; n++) {
-    const cancel = new AbortController();
-    const timer = setTimeout(() => cancel.abort(), 12000);
+  const mirror = new URL(relative, giftMirror);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const preferMirror = Date.now() < mirrorUntil;
+    const endpoints = preferMirror ? [mirror,url] : [url,mirror];
+    const stop = new AbortController();
+    let deadline, headStart, started = false;
+    let startBackup;
+    const wait = new Promise(resolve => { startBackup = () => { started = true; resolve(); }; });
+    const saveData = self.navigator?.connection?.saveData;
+    const progress = (receiving = true) => {
+      clearTimeout(deadline);
+      clearTimeout(headStart);
+      deadline = setTimeout(() => stop.abort(), attempt ? 16000 : 10000);
+      if (!started && !saveData && Promise.any && url.href !== mirror.href) {
+        headStart = setTimeout(startBackup, receiving ? 3500 : 1800);
+      }
+    };
+    progress(false);
     try {
-      const response = await fetch(url, {
-        signal: cancel.signal, mode: 'same-origin', redirect: 'error',
-        credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store',
-      });
-      if (!response.ok) throw new Error('Unavailable: ' + response.status);
-      const bytes = new Uint8Array(await response.arrayBuffer());
-      if (expected !== undefined && bytes.byteLength !== expected) throw new Error('Incomplete packet');
-      return bytes;
+      const get = async target => {
+        const bytes = await downloadGift(target, expected, stop.signal, progress);
+        if (!stop.signal.aborted && url.origin !== mirror.origin) {
+          if (target === mirror) mirrorUntil = Date.now() + 60000;
+          else if (preferMirror) mirrorUntil = 0;
+        }
+        return bytes;
+      };
+      if (url.href === mirror.href || !Promise.any || saveData) return await get(endpoints[attempt]);
+      const primary = get(endpoints[0]).catch(error => { startBackup(); throw error; });
+      const backup = wait.then(() => get(endpoints[1]));
+      return await Promise.any([primary,backup]);
     } catch (error) {
-      if (n >= 2) throw error;
+      if (attempt || self.navigator?.onLine === false) throw error;
     } finally {
-      clearTimeout(timer);
+      clearTimeout(deadline);
+      clearTimeout(headStart);
+      stop.abort();
     }
-    await new Promise(resolve => setTimeout(resolve, 350 * (n + 1)));
+    await new Promise(resolve => setTimeout(resolve, 300));
   }
 }
+
 
 async function openPacket(key, bytes, label) {
   const clear = await crypto.subtle.decrypt({

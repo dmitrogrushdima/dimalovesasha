@@ -204,6 +204,12 @@ function prepareCardImages() {
     // avoids fetching the animation for visitors who prefer reduced motion.
     const source = image.parentElement.querySelector('source[data-still]');
     if (source) source.srcset = source.dataset.still;
+    if(source && image.dataset.later.endsWith('tsaritsa-loop.webp')) {
+      const animation=document.createElement('source');
+      animation.type='image/avif';
+      animation.srcset=image.dataset.later.replace(/\.webp$/,'.avif');
+      source.after(animation);
+    }
     image.src = image.dataset.later;
     image.removeAttribute('data-later');
     if (image.parentElement.classList.contains('plan-art')) {
@@ -228,6 +234,7 @@ function prepareCardImages() {
 
   // Native lazy loading alone can fetch several screens ahead. Wait for the
   // section, then prefetch one extra group of posters along the scroll axis.
+  onceNear(document.querySelectorAll('.pin-sticker:not(.pin-tree)'), pin => pin.classList.add('visible-pin'), {rootMargin:'160px'});
   onceNear([planList], list => {
     list.classList.add('load-art');
     onceNear(list.querySelectorAll('img[data-later]'), reveal,
@@ -1498,8 +1505,8 @@ function showMusicCover(frame, track) {
   image.alt = '';
   image.addEventListener('error', () => image.remove(), { once: true });
   image.decoding = 'async';
-  if (frame !== musicCover) image.loading = 'lazy';
-  image.src = track.cover;
+  if (musicList.contains(frame) || frame.closest('.music-list-track')) image.dataset.songCover = track.cover;
+  else image.src = track.cover;
   frame.append(image);
 }
 
@@ -1602,6 +1609,10 @@ albumSong.addEventListener('click', () => {
 
 function setMusicOptions(open) {
   if (open) musicNote.textContent = '';
+  if(open) musicList.querySelectorAll('img[data-song-cover]').forEach(img=>{
+    img.src=img.dataset.songCover;
+    delete img.dataset.songCover;
+  });
   musicOptions.hidden = !open;
   musicOptionsToggle.setAttribute('aria-expanded', String(open));
 }
@@ -1705,3 +1716,7 @@ applyMusicVolume();
 showMusicTrack();
 
 { const cover=document.querySelector('.paw-subject'); const done=()=>cover.parentElement.classList.add('is-sharp'); if(cover.complete && cover.naturalWidth)done();else cover.addEventListener('load',done,{once:true}); }
+
+{const showSky=()=>document.body.classList.add('show-sky');
+ if(scrollY>0 || location.hash || document.querySelector('.hero-stage').getBoundingClientRect().bottom<innerHeight-24) showSky();
+ else {window.addEventListener('scroll',showSky,{once:true,passive:true}); window.addEventListener('resize',showSky,{once:true});}}
