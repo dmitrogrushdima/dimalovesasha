@@ -12,7 +12,7 @@ let giftDisk;
 
 // Only the existing public ciphertext is mirrored. Neither keys nor URLs with fragments
 // are passed to the second endpoint. Each piece is authenticated by openPacket.
-const giftMirror = new URL('https://raw.githubusercontent.com/dmitrogrushdima/dimalovesasha/ff6bd7c86d03ef29a5e63662c477b074959af157/');
+const giftMirror = new URL('https://raw.githubusercontent.com/dmitrogrushdima/dimalovesasha/main/');
 let mirrorUntil = 0;
 
 async function downloadGift(url, expected, signal, progress) {
@@ -51,6 +51,7 @@ async function fetchGiftBytes(file, expected) {
     throw new Error('Unexpected resource');
   }
   const mirror = new URL(relative, giftMirror);
+  if (relative === 'classic.bin') url.search = mirror.search = '?v=c74514117f9c';
   for (let attempt = 0; attempt < 2; attempt++) {
     const preferMirror = Date.now() < mirrorUntil;
     const endpoints = preferMirror ? [mirror,url] : [url,mirror];
