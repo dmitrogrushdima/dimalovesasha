@@ -1,11 +1,11 @@
 'use strict';
 
 const scope = self.registration.scope;
-importScripts(new URL('read.js?v=c74514117f9c', scope).href);
+importScripts(new URL('read.js?v=725058550d48', scope).href);
 // Cache only the locked, public HTML and public drawings. Never cache
 // a /protected/ response. Media packets have a separate ciphertext cache.
 const shellPrefix = 'card-shell:' + giftRoot.pathname + ':';
-const shellName = shellPrefix + 'c74514117f9c';
+const shellName = shellPrefix + '725058550d48';
 const rootURL = giftRoot.href;
 
 async function remember(url, response) {
