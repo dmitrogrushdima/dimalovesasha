@@ -51,7 +51,7 @@ async function fetchGiftBytes(file, expected) {
     throw new Error('Unexpected resource');
   }
   const mirror = new URL(relative, giftMirror);
-  if (relative === 'classic.bin') url.search = mirror.search = '?v=9fa79060a64d';
+  if (relative === 'classic.bin') url.search = mirror.search = '?v=09ea80b3f404';
   for (let attempt = 0; attempt < 2; attempt++) {
     const preferMirror = Date.now() < mirrorUntil;
     const endpoints = preferMirror ? [mirror,url] : [url,mirror];
